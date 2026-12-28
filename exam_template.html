@@ -19,12 +19,12 @@ button,textarea,input{font:inherit;color:inherit}button{cursor:pointer}
 textarea{width:100%;min-height:74px;border:1px solid #777;border-radius:4px;padding:8px;font-family:system-ui,"Malgun Gothic",sans-serif}
 .mark::after{content:"";position:absolute;left:-9px;top:-7px;width:40px;height:40px}.mark.right::after{border:3px solid #c4161c;border-radius:50%}.mark.wrong::after{border-top:3px solid #c4161c;transform:rotate(-55deg);top:12px}
 .ex{border-left:4px solid #1a56c4;background:#f3f7ff;padding:8px 12px;margin-top:8px;font-size:15px}.ex.no2{border-color:#c4161c;background:#fff4f3}.ex div+div{margin-top:4px}
-.self button{border:1px solid #777;background:#fff;border-radius:6px;padding:4px 12px;margin:6px 6px 0 0;min-height:36px}.self button[aria-pressed=true]{background:#111;color:#fff}
+.ls{margin:6px 0 10px;font-family:system-ui,"Malgun Gothic",sans-serif}.ls button,.all{border:1.5px solid #1a56c4;background:#fff;color:#1a56c4;border-radius:20px;padding:5px 18px;min-height:40px;font-weight:700}.ls button[aria-pressed=true],.all[aria-pressed=true]{background:#1a56c4;color:#fff}.ls small{display:block;color:#8a1015;font-weight:700}.all{display:block;margin:16px auto 0;padding:8px 28px}.self button{border:1px solid #777;background:#fff;border-radius:6px;padding:4px 12px;margin:6px 6px 0 0;min-height:36px}.self button[aria-pressed=true]{background:#111;color:#fff}
 .go{display:block;margin:10px auto 0;background:#111;color:#fff;border:0;border-radius:8px;padding:12px 42px;font-size:18px;font-weight:700}.msg{text-align:center;color:#8a1015;font-weight:700;min-height:1.6em;margin:8px 0 0}
 .card{max-width:640px;margin:30px auto;border:1.5px solid #111;border-radius:12px;padding:26px}.empty{text-align:center;padding:50px 0;color:#444}
 :focus-visible{outline:3px solid #1a56c4;outline-offset:2px}
 @media(max-width:760px){.omr{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start}.omr>*{flex:none}.cols{columns:1}.sheet{padding:22px 16px 36px;margin:0}.head{grid-template-columns:1fr;gap:6px;text-align:center}.head .r{text-align:center}.head h1{font-size:27px}}
-@media print{.bar,.go,.msg{display:none}body{background:#fff}.sheet{box-shadow:none;margin:0}}
+@media print{.bar,.go,.msg,.ls button,.all{display:none}body{background:#fff}.sheet{box-shadow:none;margin:0}}
 </style></head><body><nav class="bar" id="bar"></nav><main class="sheet" id="app"></main>
 <script id="exam" type="application/json">__EXAM_JSON__</script>
 <script>
@@ -38,23 +38,23 @@ function rng(seed){return()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>
 const mix=(a,r)=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const nForms=Math.min(8,Math.max(1,E.forms||8));
 // AI가 정답을 1번에 몰아 두는 일이 많아 보기는 항상 섞는다. 숫자나 'ㄱ, ㄴ' 꼴은 시험지처럼 오름차순으로 둔다.
-const num=o=>parseFloat(String(o).replace(/,/g,''));
-const place=(o,r)=>{const k=o.map((_,i)=>i);if(o.every(x=>/^[ㄱ-ㅎ,\s]+$/.test(x)))return k.sort((a,b)=>o[a].length-o[b].length||(o[a]<o[b]?-1:1));if(o.every(x=>/^-?[\d,.]+\s*[^\d\s]{0,3}$/.test(x)))return k.sort((a,b)=>num(o[a])-num(o[b]));return mix(k,r)};
+const num=o=>parseFloat(String(o).replace(/[,$₩]/g,''));
+const place=(o,r)=>{const k=o.map((_,i)=>i);if(o.every(x=>/^[ㄱ-ㅎ,\s]+$/.test(x)))return k.sort((a,b)=>o[a].length-o[b].length||(o[a]<o[b]?-1:1));if(o.every(x=>/^[$₩]?-?[\d,.]+\s*[^\d\s]{0,3}$/.test(x)))return k.sort((a,b)=>num(o[a])-num(o[b]));return mix(k,r)};
 // 가형은 원래 문제, 다른 형은 변형 문제(variants)를 돌려 쓰고 문제와 보기 순서를 섞는다.
 function build(f){const r=rng(f*7919+13);let qs=E.questions.map((q,i)=>{const pool=[q,...(q.variants||[])];return Object.assign({},q,{variants:0,check:''},pool[f%pool.length],{id:i,level:q.level,type:q.type})});
  const obj=qs.filter(q=>q.type!=='essay'),ess=qs.filter(q=>q.type==='essay');qs=f?[...mix(obj,r),...mix(ess,r)]:[...obj,...ess];
  const w=qs.map(q=>({1:2,2:3,3:4}[q.level]||3)*(q.type==='essay'?1.6:1)),t=w.reduce((a,b)=>a+b,0);const p=w.map(x=>Math.max(1,Math.floor(x/t*100)));
  let d=100-p.reduce((a,b)=>a+b,0);for(let i=p.length-1;d>0;i=(i||p.length)-1,d--)p[i]++;
- return qs.map((q,i)=>Object.assign(q,{pt:p[i],order:q.type==='essay'?[]:place(q.options,r)}))}
+ return qs.map((q,i)=>Object.assign(q,{f,pt:p[i],order:q.type==='essay'?[]:place(q.options,r)}))}
 const CHK={'검산관':'다른 AI(검산관)가 정답을 모른 채 다시 풀어 같은 답이 나왔어요.','코드':'코드를 직접 실행해 답을 확인했어요.','검산관+코드':'다른 AI(검산관)가 다시 풀고, 코드도 직접 실행해 확인했어요.','직접':'출제각이 처음부터 다시 풀어 확인했어요.'};
 const ALL=E.questions.flatMap(q=>[q,...(q.variants||[])]),nChk=ALL.filter(q=>CHK[q.check]).length;
 const answered=(q,s)=>q.type==='essay'?!!norm(s.a[q.id]):s.a[q.id]!=null;
 function omr(){const s=st(),qs=build(S.form);$('omr').innerHTML=`<span>${s.done?'채점 결과':`푼 문제 ${qs.filter(q=>answered(q,s)).length}/${qs.length}`}</span>`+qs.map((q,i)=>{const on=answered(q,s),ok=s.done&&right(q,s);return `<button data-j="${i}" class="${s.done?(ok?'r':'w'):on?'on':''}" aria-label="${i+1}번 ${s.done?(ok?'맞음':'틀림'):on?'풀었음':'안 풀었음'}">${i+1}</button>`}).join('')}
 const st=()=>S.forms[S.form]??={a:{},self:{},done:false};
 const right=(q,s)=>q.type==='essay'?(s.self[q.id]??(norm(s.a[q.id])&&[q.answer,...(q.accept||[])].some(x=>norm(x)===norm(s.a[q.id])))):s.a[q.id]===q.answer;
-const boxes=q=>(q.passage?`<div class="box">${esc(q.passage)}</div>`:'')+(q.code?`<div class="box code">${esc(q.code)}</div>`:'');
+const boxes=(q,open)=>(q.listen?`<div class="ls"><button data-l="${q.f??0},${q.id??E.questions.indexOf(q)}" aria-pressed="false">▶ 듣기</button><small role="status"></small></div>`+(open?`<div class="box">${esc(q.listen.map(([w,t])=>w+': '+t).join('\n'))}</div>`:''):'')+(q.passage?`<div class="box">${esc(q.passage)}</div>`:'')+(q.code?`<div class="box code">${esc(q.code)}</div>`:'');
 function exp(q,s){const ok=right(q,s);return `<div class="ex ${ok?'':'no2'}">${q.type==='essay'?`<div><b>모범 답</b> ${esc(q.answer)}</div>${q.keywords?`<div><b>핵심어</b> ${esc(q.keywords.join(' / '))}</div>`:''}`:''}<div><b>해설</b> ${esc(q.explain)}</div>${q.source?`<div><b>출제 근거</b> ${esc(q.source)}</div>`:''}${CHK[q.check]?`<div><b>검산</b> ${CHK[q.check]}</div>`:''}</div>`}
-function qHtml(q,i,s){const ok=s.done&&right(q,s);let h=`<section class="q" id="q${i}"><p><span class="no ${s.done?'mark '+(ok?'right':'wrong'):''}">${i+1}.</span> ${esc(q.q)} <span class="pt">[${q.pt}점]</span>${CHK[q.check]?' <span class="vf">✓ 검산</span>':''}</p>${boxes(q)}`;
+function qHtml(q,i,s){const ok=s.done&&right(q,s);let h=`<section class="q" id="q${i}"><p><span class="no ${s.done?'mark '+(ok?'right':'wrong'):''}">${i+1}.</span> ${esc(q.q)} <span class="pt">[${q.pt}점]</span>${CHK[q.check]?' <span class="vf">✓ 검산</span>':''}</p>${boxes(q,s.done)}`;
  if(q.type==='essay')h+=`<textarea aria-label="${i+1}번 답" data-t="${q.id}" ${s.done?'readonly':''} placeholder="답을 쓰세요">${esc(s.a[q.id])}</textarea>`;
  else h+=`<div role="radiogroup" aria-label="${i+1}번 보기">`+q.order.map((k,n)=>{const me=s.a[q.id]===k,c=!s.done?'':k===q.answer?(ok?'ok':'miss'):me?'bad':'';return `<button class="o ${c}" role="radio" aria-checked="${me}" ${s.done?'disabled':''} data-o="${q.id},${k}"><b>${N[n]}</b><span>${esc(q.options[k])}</span></button>`}).join('')+'</div>';
  if(s.done){h+=exp(q,s);if(q.type==='essay')h+=`<div class="self">내 답과 모범 답을 비교해 보세요.<br><button data-s="${q.id},1" aria-pressed="${!!ok}">맞았어요</button><button data-s="${q.id},0" aria-pressed="${!ok}">틀렸어요</button></div>`}
@@ -67,17 +67,35 @@ function draw(){const W=Object.keys(S.wrong).length,ess=E.questions.filter(q=>q.
  const head=`<header class="head"><div><span class="tag">${esc(E.period||'시험 대비')}</span></div><h1>${esc(E.subject||E.title)}</h1><div class="r"><span class="tag">${S.tab==='exam'?F[S.form]+'형':S.tab==='wrong'?'오답 노트':'암기 카드'}</span></div></header><p class="note">${esc(E.title)} · ${esc(E.notice||'AI가 새로 만든 연습 문제입니다. 실제 시험문제가 아닙니다.')}</p>`+(nChk?`<p class="chk">✓ 검산${nChk===ALL.length?" 완료":""} · 변형까지 ${ALL.length}문제 중 ${nChk}문제를 다시 풀어 확인${E.fixed?`, ${+E.fixed}문제 고침`:''}</p>`:'');
  if(S.tab==='wrong')return drawWrong(head);if(S.tab==='card')return drawCard(head,ess);
  const s=st(),qs=build(S.form),pt=qs.reduce((a,q)=>a+(right(q,s)?q.pt:0),0);
- $('app').innerHTML=head+(s.done?`<p class="score" role="status">${pt} / 100</p>`:'')+`<div class="cols">${qs.map((q,i)=>qHtml(q,i,s)).join('')}</div><p class="msg" id="msg" role="alert"></p>`+(s.done?`<button class="go" id="again">다시 풀기</button><p class="note" style="text-align:center">아래 결과 카드를 출제각 대화에 붙여 넣으면 약한 곳 위주로 새 시험지를 만들어요.</p><textarea readonly aria-label="결과 카드">${esc(report())}</textarea>`:`<button class="go" id="send">제출하기</button>`);omr()}
-function drawWrong(head){const L=Object.entries(S.wrong);$('app').innerHTML=head+(L.length?L.map(([k,w])=>{const q=build(w.form).find(x=>x.id===w.id);return `<section class="q" style="margin-top:24px"><p><b>[${F[w.form]}형]</b> ${esc(q.q)}</p>${boxes(q)}<div class="ex no2"><div><b>내 답</b> ${esc(w.mine||'(안 씀)')}</div><div><b>정답</b> ${esc(q.type==='essay'?q.answer:q.options[q.answer])}</div><div><b>왜 틀렸나</b> ${esc(q.explain)}</div></div><div class="self"><button data-w="${k}">이제 알았어요</button></div></section>`}).join(''):'<p class="empty">틀린 문제가 없어요. 시험지를 풀고 제출하면 여기에 모여요.</p>')}
+ $('app').innerHTML=head+(s.done?`<p class="score" role="status">${pt} / 100</p>`:'')+(qs.some(q=>q.listen)?'<button class="all" data-l="all" aria-pressed="false">▶ 듣기평가 시작 (처음부터 이어서)</button>':'')+`<div class="cols">${qs.map((q,i)=>qHtml(q,i,s)).join('')}</div><p class="msg" id="msg" role="alert"></p>`+(s.done?`<button class="go" id="again">다시 풀기</button><p class="note" style="text-align:center">아래 결과 카드를 출제각 대화에 붙여 넣으면 약한 곳 위주로 새 시험지를 만들어요.</p><textarea readonly aria-label="결과 카드">${esc(report())}</textarea>`:`<button class="go" id="send">제출하기</button>`);omr()}
+function drawWrong(head){const L=Object.entries(S.wrong);$('app').innerHTML=head+(L.length?L.map(([k,w])=>{const q=build(w.form).find(x=>x.id===w.id);return `<section class="q" style="margin-top:24px"><p><b>[${F[w.form]}형]</b> ${esc(q.q)}</p>${boxes(q,1)}<div class="ex no2"><div><b>내 답</b> ${esc(w.mine||'(안 씀)')}</div><div><b>정답</b> ${esc(q.type==='essay'?q.answer:q.options[q.answer])}</div><div><b>왜 틀렸나</b> ${esc(q.explain)}</div></div><div class="self"><button data-w="${k}">이제 알았어요</button></div></section>`}).join(''):'<p class="empty">틀린 문제가 없어요. 시험지를 풀고 제출하면 여기에 모여요.</p>')}
 // 암기 카드: 맞히면 빠지고, 틀린 카드만 다음 바퀴에 다시 나온다.
 function drawCard(head,ess){let c=S.cards;if(!c||!c.now)c=S.cards={now:ess.map(q=>E.questions.indexOf(q)),next:[],round:1,shown:null};
  if(!c.now.length&&c.next.length&&!c.shown)c.now=mix(c.next,Math.random),c.next=[],c.round++;
  if(!c.now.length&&!c.shown){$('app').innerHTML=head+`<div class="card empty">${c.round}바퀴 만에 다 외웠어요.<button class="go" id="reset">처음부터 다시</button></div>`;return}
  const id=c.shown?c.shown.id:c.now[0],q=E.questions[id];
- $('app').innerHTML=head+`<div class="card"><p class="note">${c.round}바퀴 · 남은 카드 ${c.now.length+(c.shown?0:0)}장 · 다시 볼 카드 ${c.next.length}장</p><p><b>${esc(q.q)}</b></p>${boxes(q)}<textarea id="ct" aria-label="답" ${c.shown?'readonly':''}>${esc(c.shown?.text)}</textarea>`+(c.shown?`<div class="ex ${c.shown.ok?'':'no2'}" role="status"><div><b>${c.shown.ok?'맞았어요':'정답을 확인하세요'}</b></div><div>${esc(q.answer)}</div>${q.keywords?`<div><b>핵심어</b> ${esc(q.keywords.join(' / '))}</div>`:''}</div>${c.shown.ok?'':'<div class="self"><button id="mine">내 답도 맞았어요</button></div>'}<button class="go" id="nextc">다음</button>`:'<p class="msg" id="msg" role="alert"></p><button class="go" id="check">확인</button>')+'</div>'}
+ $('app').innerHTML=head+`<div class="card"><p class="note">${c.round}바퀴 · 남은 카드 ${c.now.length+(c.shown?0:0)}장 · 다시 볼 카드 ${c.next.length}장</p><p><b>${esc(q.q)}</b></p>${boxes(q,c.shown)}<textarea id="ct" aria-label="답" ${c.shown?'readonly':''}>${esc(c.shown?.text)}</textarea>`+(c.shown?`<div class="ex ${c.shown.ok?'':'no2'}" role="status"><div><b>${c.shown.ok?'맞았어요':'정답을 확인하세요'}</b></div><div>${esc(q.answer)}</div>${q.keywords?`<div><b>핵심어</b> ${esc(q.keywords.join(' / '))}</div>`:''}</div>${c.shown.ok?'':'<div class="self"><button id="mine">내 답도 맞았어요</button></div>'}<button class="go" id="nextc">다음</button>`:'<p class="msg" id="msg" role="alert"></p><button class="go" id="check">확인</button>')+'</div>'}
+// 듣기: 소리 파일 없이 기기에 있는 목소리로 대본을 읽는다. 대본은 제출한 뒤에만 보인다.
+const TTS=window.speechSynthesis,wait=ms=>new Promise(r=>setTimeout(r,ms));let turn=0,playing='',hold;TTS?.getVoices();
+const voices=l=>(TTS?.getVoices()||[]).filter(v=>v.lang.slice(0,2)===l).sort((a,b)=>/US|KR/.test(b.lang)-/US|KR/.test(a.lang));
+const MAN=/david|mark|guy|daniel|aaron|arthur|\bmale/i,WOMAN=/zira|samantha|aria|jenny|ava|karen|female|google us/i;
+function say(t,l,w){return new Promise(r=>{const u=hold=new SpeechSynthesisUtterance(t),vs=voices(l),v=l==='en'&&vs.find(v=>(w==='W'?WOMAN:MAN).test(v.name)),any=v||vs[0];
+ u.lang=any?any.lang:l==='en'?'en-US':'ko-KR';if(any)u.voice=any;u.pitch=v||l==='ko'?1:w==='W'?1.25:.7;u.rate=l==='ko'?1:.92;
+ const late=setTimeout(()=>r('error'),6000);u.onstart=()=>clearTimeout(late);u.onend=()=>{clearTimeout(late);r('')};u.onerror=e=>{clearTimeout(late);r(/cancel|interrupt/.test(e.error)?'':'error')};TTS.speak(u)})}
+function mark(k){playing=k;document.querySelectorAll('[data-l]').forEach(b=>{const on=b.dataset.l===k;b.setAttribute('aria-pressed',on);b.textContent=on?'■ 멈추기':b.dataset.l==='all'?'▶ 듣기평가 시작 (처음부터 이어서)':'▶ 듣기'})}
+function stop(){turn++;TTS?.cancel();mark('')}
+async function play(k){stop();const me=turn,all=k==='all',[f,id]=k.split(',').map(Number),list=all?build(S.form).map((q,i)=>[q,i]).filter(([q])=>q.listen):[[build(f).find(q=>q.id===id),-1]];
+ const fail=()=>{stop();const x=[...document.querySelectorAll('[data-l]')].find(b=>b.dataset.l===(all?`${S.form},${list[0][0].id}`:k));if(x)x.nextElementSibling.textContent='이 기기에서는 영어 목소리가 나오지 않아요. 크롬이나 사파리로 열어 주세요.'};
+ if(!TTS||voices('ko').length&&!voices('en').length)return fail();mark(k);
+ for(const [q,i] of list){if(all){$('q'+i).scrollIntoView({behavior:'smooth',block:'center'});await say(`${i+1}번. ${q.q}`,'ko');await wait(600)}
+  for(let n=0;n<(all?E.repeat||1:1);n++){if(n)await wait(1500);for(const [w,t] of q.listen)for(const x of t.match(/.{1,160}(?=\s|$)/g)||[t]){if(me!==turn)return;if(await say(x,'en',w)==='error')return me===turn?fail():0;await wait(300)}}
+  if(all)await wait(7000);if(me!==turn)return}
+ mark('')}
+addEventListener('pagehide',()=>TTS?.cancel());
 let warned=false;
 document.addEventListener('input',e=>{if(e.target.dataset.t!=null){st().a[e.target.dataset.t]=e.target.value;save();omr()}});
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,s=st(),c=S.cards;let top=false;
+ if(d.l){d.l===playing?stop():play(d.l);return}
  if(d.f!=null)S.form=+d.f,S.tab='exam',warned=false,top=true;else if(d.tab)S.tab=d.tab,top=true;
  else if(d.o){const[i,k]=d.o.split(',').map(Number);s.a[i]=k;save();b.parentNode.querySelectorAll('.o').forEach(x=>x.setAttribute('aria-checked',x===b));omr();return}
  else if(d.j){$('q'+d.j).scrollIntoView({behavior:'smooth'});return}
@@ -88,6 +106,6 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  else if(b.id==='check'){const t=$('ct').value,id=c.now[0],q=E.questions[id];if(!norm(t)){$('msg').textContent='답을 써야 넘어갈 수 있어요.';return}const ok=[q.answer,...(q.accept||[])].some(x=>norm(x)===norm(t))||!!(q.keywords?.length&&q.keywords.every(k=>norm(t).includes(norm(k))));c.now.shift();c.shown={id,text:t,ok};if(!ok)c.next.push(id)}
  else if(b.id==='mine'){c.next=c.next.filter(x=>x!==c.shown.id);c.shown.ok=true}
  else if(b.id==='nextc')c.shown=null;else if(b.id==='reset')S.cards=null;else return;
- save();draw();if(top)scrollTo(0,0)});
+ if(playing)stop();save();draw();if(top)scrollTo(0,0)});
 draw();
 </script></body></html>
